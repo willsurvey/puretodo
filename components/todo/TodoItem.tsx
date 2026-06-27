@@ -21,6 +21,9 @@ export function TodoItem({ todo, index, onToggle, onDelete, onEdit }: TodoItemPr
   const [editText, setEditText] = useState(todo.text);
   const [error, setError] = useState<string | null>(null);
   const editInputRef = useRef<HTMLInputElement>(null);
+  // Flag to detect when blur is triggered by Escape key press
+  // Without this, Escape → blur → handleSave fires and saves instead of cancelling
+  const isEscapingRef = useRef(false);
 
   useEffect(() => {
     if (isEditing && editInputRef.current) {
@@ -34,9 +37,13 @@ export function TodoItem({ todo, index, onToggle, onDelete, onEdit }: TodoItemPr
     setIsEditing(true);
     setEditText(todo.text);
     setError(null);
+    isEscapingRef.current = false;
   }, [todo.completed, todo.text]);
 
   const handleSave = useCallback(() => {
+    // If blur was triggered by Escape, skip saving — the cancel handler already ran
+    if (isEscapingRef.current) return;
+
     const validation = validateTodoText(editText);
 
     if (!validation.valid) {
@@ -55,8 +62,11 @@ export function TodoItem({ todo, index, onToggle, onDelete, onEdit }: TodoItemPr
   const handleEditKeyDown = useCallback(
     (e: KeyboardEvent<HTMLInputElement>) => {
       if (e.key === 'Enter') {
+        isEscapingRef.current = false;
         handleSave();
       } else if (e.key === 'Escape') {
+        // Set flag BEFORE blur fires to prevent handleSave from running
+        isEscapingRef.current = true;
         setEditText(todo.text);
         setIsEditing(false);
         setError(null);

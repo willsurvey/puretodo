@@ -2,11 +2,13 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Todo, FilterType, TodoStore } from '@/types/todo';
 import { sanitizeInput } from '@/lib/validators';
+import { migrateData } from '@/lib/migrations';
 
 interface TodoState {
   todos: Todo[];
   filter: FilterType;
   addTodo: (text: string) => void;
+  restoreTodo: (todo: Todo) => void;
   toggleTodo: (id: string) => void;
   deleteTodo: (id: string) => void;
   editTodo: (id: string, text: string) => void;
@@ -35,6 +37,11 @@ export const useTodoStore = create<TodoState>()(
             },
             ...state.todos,
           ],
+        })),
+
+      restoreTodo: (todo: Todo) =>
+        set((state) => ({
+          todos: [todo, ...state.todos],
         })),
 
       toggleTodo: (id: string) =>
@@ -90,6 +97,13 @@ export const useTodoStore = create<TodoState>()(
         todos: state.todos,
         filter: state.filter,
       }),
+      // Wire migrateData — previously this function was defined but never registered
+      migrate: (persistedState, version) => {
+        return migrateData(
+          persistedState as Parameters<typeof migrateData>[0],
+          version
+        );
+      },
     }
   )
 );

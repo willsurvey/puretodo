@@ -4,8 +4,6 @@ export const APP_NAME = 'PureTodo';
 export const APP_TAGLINE = 'Focus on What Matters';
 export const MAX_TODO_LENGTH = 200;
 export const TOAST_DURATION = 5000;
-export const TODO_ITEM_HEIGHT = 52;
-export const VIRTUAL_OVERSCAN = 5;
 
 export const EMPTY_MESSAGES: Record<
   FilterType,

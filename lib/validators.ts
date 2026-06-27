@@ -32,6 +32,11 @@ export function validateTodoText(
     return { valid: false, error: `Maximum ${MAX_TODO_LENGTH} characters` };
   }
 
+  // Wire containsXSS check — previously this function was never called
+  if (containsXSS(trimmed)) {
+    return { valid: false, error: 'HTML tags are not allowed' };
+  }
+
   const sanitized = trimmed.replace(/<[^>]*>/g, '');
 
   if (sanitized !== trimmed) {

@@ -15,9 +15,16 @@ interface LegacyState {
 }
 
 export function migrateData(
-  data: LegacyState,
+  data: LegacyState | null | undefined,
   fromVersion: number
 ): { todos: Todo[]; filter: 'all' | 'active' | 'completed' } {
+  if (!data) {
+    return {
+      todos: [],
+      filter: 'all',
+    };
+  }
+
   let todos = data.todos || [];
 
   if (fromVersion < 1) {

@@ -13,6 +13,7 @@ export interface TodoStore {
   filter: FilterType;
 
   addTodo: (text: string) => void;
+  restoreTodo: (todo: Todo) => void;
   toggleTodo: (id: string) => void;
   deleteTodo: (id: string) => void;
   editTodo: (id: string, text: string) => void;

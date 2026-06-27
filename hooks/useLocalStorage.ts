@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback } from 'react';
 export function useLocalStorage<T>(
   key: string,
   initialValue: T
-): [T, (value: T | ((prev: T) => T)) => void] {
+): [T, (value: T | ((prev: T) => T)) => void, boolean] {
   const [storedValue, setStoredValue] = useState<T>(initialValue);
   const [isHydrated, setIsHydrated] = useState(false);
 
@@ -41,5 +41,6 @@ export function useLocalStorage<T>(
     [key, storedValue]
   );
 
-  return [storedValue, setValue];
+  // Return isHydrated as the third element — previously tracked but never exposed
+  return [storedValue, setValue, isHydrated];
 }

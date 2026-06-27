@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTodoStore } from '@/stores/todoStore';
 import { useToast } from '@/hooks/useToast';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
@@ -10,30 +10,54 @@ import { TodoList } from '@/components/todo/TodoList';
 import { TodoFilters } from '@/components/todo/TodoFilters';
 import { TodoFooter } from '@/components/todo/TodoFooter';
 import { ToastContainer } from '@/components/ui/Toast';
+import { Skeleton } from '@/components/ui/Skeleton';
 import type { Todo } from '@/types/todo';
 
 export default function TodoApp() {
   const {
-    todos,
-    filter,
     addTodo,
     toggleTodo,
     deleteTodo,
     editTodo,
     clearCompleted,
     setFilter,
-    getFilteredTodos,
-    getActiveCount,
-    getCompletedCount,
+    restoreTodo,
   } = useTodoStore();
 
   const { toasts, show, dismiss } = useToast();
 
   useKeyboardShortcuts();
 
-  const filteredTodos = getFilteredTodos();
-  const activeCount = getActiveCount();
-  const completedCount = getCompletedCount();
+  const todos = useTodoStore((s) => s.todos);
+  const filter = useTodoStore((s) => s.filter);
+
+  // Compute filtered list and counts inline to avoid Zustand getSnapshot reference loop
+  const activeCount = todos.filter((t) => !t.completed).length;
+  const completedCount = todos.filter((t) => t.completed).length;
+  const filteredTodos = todos.filter((todo) => {
+    if (filter === 'active') return !todo.completed;
+    if (filter === 'completed') return todo.completed;
+    return true;
+  });
+
+  // Track hydration so we can show a Skeleton while localStorage loads.
+  // Zustand's persist middleware is async on first render, so todos may be
+  // empty for a brief moment even when data exists in localStorage.
+  const [isHydrated, setIsHydrated] = useState(false);
+  useEffect(() => {
+    // useTodoStore.persist.onFinishHydration fires when Zustand finishes
+    // rehydrating from localStorage
+    const unsub = useTodoStore.persist.onFinishHydration(() => {
+      setIsHydrated(true);
+    });
+
+    // If already hydrated (e.g. hot-reload), set immediately
+    if (useTodoStore.persist.hasHydrated()) {
+      setIsHydrated(true);
+    }
+
+    return unsub;
+  }, []);
 
   const handleAdd = useCallback(
     (text: string) => {
@@ -49,17 +73,18 @@ export default function TodoApp() {
 
       deleteTodo(id);
 
-      show({
+      const toastId = show({
         message: 'Task deleted',
         action: {
           label: 'Undo',
           onClick: () => {
-            addTodo(todoToDelete.text);
+            restoreTodo(todoToDelete);
+            dismiss(toastId);
           },
         },
       });
     },
-    [todos, deleteTodo, show, addTodo]
+    [todos, deleteTodo, show, restoreTodo, dismiss]
   );
 
   const handleToggle = useCallback(
@@ -80,20 +105,19 @@ export default function TodoApp() {
     const completedTodos = todos.filter((t: Todo) => t.completed);
     if (completedTodos.length === 0) return;
 
-    const completedTexts = completedTodos.map((t: Todo) => t.text);
-
     clearCompleted();
 
-    show({
+    const toastId = show({
       message: `${completedTodos.length} task${completedTodos.length === 1 ? '' : 's'} cleared`,
       action: {
         label: 'Undo',
         onClick: () => {
-          completedTexts.forEach((text: string) => addTodo(text));
+          completedTodos.forEach((todo) => restoreTodo(todo));
+          dismiss(toastId);
         },
       },
     });
-  }, [todos, clearCompleted, show, addTodo]);
+  }, [todos, clearCompleted, show, restoreTodo, dismiss]);
 
   const counts = {
     all: todos.length,
@@ -126,18 +150,23 @@ export default function TodoApp() {
           <TodoFilters
             filter={filter}
             onFilterChange={setFilter}
-            counts={counts}
+            counts={isHydrated ? counts : { all: 0, active: 0, completed: 0 }}
           />
 
-          <TodoList
-            todos={filteredTodos}
-            filter={filter}
-            onToggle={handleToggle}
-            onDelete={handleDelete}
-            onEdit={handleEdit}
-          />
+          {/* Show Skeleton while Zustand rehydrates from localStorage */}
+          {!isHydrated ? (
+            <Skeleton />
+          ) : (
+            <TodoList
+              todos={filteredTodos}
+              filter={filter}
+              onToggle={handleToggle}
+              onDelete={handleDelete}
+              onEdit={handleEdit}
+            />
+          )}
 
-          {todos.length > 0 && (
+          {isHydrated && todos.length > 0 && (
             <TodoFooter
               activeCount={activeCount}
               completedCount={completedCount}
