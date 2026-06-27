@@ -20,15 +20,27 @@ export function TodoList({
   onDelete,
   onEdit,
 }: TodoListProps) {
+  // id must match aria-controls in TodoFilters (todo-panel-{filter})
+  const panelId = `todo-panel-${filter}`;
+
   if (todos.length === 0) {
-    return <TodoEmptyState filter={filter} />;
+    return (
+      <div
+        id={panelId}
+        role="tabpanel"
+        aria-label={`${filter} tasks`}
+      >
+        <TodoEmptyState filter={filter} />
+      </div>
+    );
   }
 
   return (
     <div
+      id={panelId}
+      role="tabpanel"
+      aria-label={`${filter} tasks`}
       className="overflow-hidden rounded-xl border border-border bg-background-subtle"
-      role="list"
-      aria-label="Todo list"
     >
       <div
         className="custom-scrollbar overflow-y-auto"

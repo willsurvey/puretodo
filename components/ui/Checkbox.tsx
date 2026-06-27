@@ -21,7 +21,7 @@ export function Checkbox({ checked, onChange, label }: CheckboxProps) {
         transition-colors duration-200 ease-smooth
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background
         ${checked
-          ? 'border-emerald-500 bg-emerald-500'
+          ? 'border-success bg-success'
           : 'border-foreground-muted bg-transparent hover:border-foreground-subtle'
         }
       `}

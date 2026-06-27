@@ -83,22 +83,23 @@ export function TodoInput({ onAdd }: TodoInputProps) {
           aria-describedby={error ? 'todo-input-error' : undefined}
           aria-invalid={error ? 'true' : undefined}
         />
-        {value.trim().length > 0 && (
-          <button
+        <button
+            type="button"
             onClick={handleSubmit}
+            disabled={value.trim().length === 0}
             aria-label="Add task"
             className={`
               absolute right-3 flex h-8 w-8 items-center justify-center rounded-md
               bg-accent text-background-inverted
-              transition-colors duration-150 ease-smooth
+              transition-all duration-150 ease-smooth
               hover:bg-accent-hover active:bg-accent-active
               focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30
               focus-visible:ring-offset-2 focus-visible:ring-offset-background
+              disabled:opacity-30 disabled:cursor-not-allowed
             `}
           >
             <Plus className="h-4 w-4" />
           </button>
-        )}
       </div>
 
       <div className="mt-1.5 flex h-5 items-center justify-between px-1">

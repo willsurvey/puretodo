@@ -56,7 +56,13 @@ export default function TodoApp() {
       setIsHydrated(true);
     }
 
-    return unsub;
+    // Safety fallback: if hydration never fires within 3s, unblock UI anyway
+    const fallback = setTimeout(() => setIsHydrated(true), 3000);
+
+    return () => {
+      unsub();
+      clearTimeout(fallback);
+    };
   }, []);
 
   const handleAdd = useCallback(
@@ -140,9 +146,14 @@ export default function TodoApp() {
 
       <main
         id="main-content"
-        className="mx-auto w-full max-w-[680px] px-4 py-8 sm:px-6 md:px-8 lg:py-12"
+        className="mx-auto w-full max-w-[680px] px-4 py-8 sm:px-6 lg:px-8 lg:py-12"
       >
-        <TodoHeader />
+        <TodoHeader
+          onImportError={(msg) => show({ message: msg })}
+          onImportSuccess={(count) =>
+            show({ message: `${count} task${count === 1 ? '' : 's'} imported successfully` })
+          }
+        />
 
         <div className="space-y-4">
           <TodoInput onAdd={handleAdd} />

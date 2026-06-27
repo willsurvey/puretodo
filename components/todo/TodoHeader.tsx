@@ -8,7 +8,12 @@ import { exportTodos, importTodos } from '@/lib/export';
 import { useTodoStore } from '@/stores/todoStore';
 import { Download, Upload } from 'lucide-react';
 
-export function TodoHeader() {
+interface TodoHeaderProps {
+  onImportError?: (message: string) => void;
+  onImportSuccess?: (count: number) => void;
+}
+
+export function TodoHeader({ onImportError, onImportSuccess }: TodoHeaderProps) {
   const todos = useTodoStore((s) => s.todos);
   const restoreTodo = useTodoStore((s) => s.restoreTodo);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -40,9 +45,14 @@ export function TodoHeader() {
 
     try {
       const imported = await importTodos(file);
-      imported.forEach((todo) => restoreTodo(todo));
+      if (imported.length === 0) {
+        onImportError?.('No valid todos found in file.');
+      } else {
+        imported.forEach((todo) => restoreTodo(todo));
+        onImportSuccess?.(imported.length);
+      }
     } catch {
-      // Silently ignore malformed files — future improvement: show error toast
+      onImportError?.('Failed to import: file is invalid or corrupted.');
     } finally {
       // Reset input so the same file can be re-imported if needed
       e.target.value = '';

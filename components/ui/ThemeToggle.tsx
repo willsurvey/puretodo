@@ -15,23 +15,27 @@ export function ThemeToggle() {
 
   const currentIndex = themes.findIndex((t) => t.value === theme);
   const nextIndex = (currentIndex + 1) % themes.length;
+  const current = themes[currentIndex] ?? themes[0];
   const next = themes[nextIndex];
 
-  const NextIcon = next.icon;
+  // Show CURRENT theme icon so users know which mode is active.
+  // aria-label describes what clicking will do (switch to next).
+  const CurrentIcon = current.icon;
 
   return (
     <button
       onClick={() => setTheme(next.value)}
-      aria-label={`Switch to ${next.label}`}
+      aria-label={`Currently ${current.label}. Switch to ${next.label}`}
+      title={`Currently: ${current.label} — click to switch to ${next.label}`}
       className={`
-        inline-flex h-8 w-8 items-center justify-center rounded-md
+        relative inline-flex h-8 w-8 items-center justify-center rounded-md
         text-foreground-muted transition-colors duration-150 ease-smooth
         hover:text-foreground hover:bg-background-muted
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30
         focus-visible:ring-offset-2 focus-visible:ring-offset-background
       `}
     >
-      <NextIcon className="h-4 w-4" />
+      <CurrentIcon className="h-4 w-4" />
     </button>
   );
 }
